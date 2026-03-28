@@ -1,0 +1,16 @@
+{
+  "name": "movies1",
+  "version": "1.0.0",
+  "description": "This project gives you an importable n8n workflow that: - runs daily/weekly, - reads movie KPI CSV data, - extracts performance patterns, - asks GenAI for plain-English insights, - posts the summary to Slack and/or email.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "n8n": "^2.12.3"
+  }
+}

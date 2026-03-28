@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dashboard name="Weekly Commerce Profit Dashboard" currency="USD">
+  <period week_start="2026-02-02">
+    <segment channel="Meta Ads">
+      <revenue>128000</revenue>
+      <ad_spend>42000</ad_spend>
+      <cogs>47000</cogs>
+      <shipping_cost>7800</shipping_cost>
+      <refunds>4200</refunds>
+      <orders>1820</orders>
+      <new_customers>910</new_customers>
+      <repeat_revenue>36200</repeat_revenue>
+    </segment>
+    <segment channel="Google Search">
+      <revenue>94000</revenue>
+      <ad_spend>32000</ad_spend>
+      <cogs>33800</cogs>
+      <shipping_cost>5900</shipping_cost>
+      <refunds>3100</refunds>
+      <orders>1290</orders>
+      <new_customers>640</new_customers>
+      <repeat_revenue>21400</repeat_revenue>
+    </segment>
+    <segment channel="Email/CRM">
+      <revenue>76000</revenue>
+      <ad_spend>6000</ad_spend>
+      <cogs>24400</cogs>
+      <shipping_cost>4300</shipping_cost>
+      <refunds>1800</refunds>
+      <orders>1160</orders>
+      <new_customers>180</new_customers>
+      <repeat_revenue>49800</repeat_revenue>
+    </segment>
+  </period>
+  <period week_start="2026-02-23">
+    <segment channel="Meta Ads">
+      <revenue>138000</revenue>
+      <ad_spend>49000</ad_spend>
+      <cogs>50600</cogs>
+      <shipping_cost>8300</shipping_cost>
+      <refunds>5200</refunds>
+      <orders>1910</orders>
+      <new_customers>970</new_customers>
+      <repeat_revenue>38900</repeat_revenue>
+    </segment>
+    <segment channel="Google Search">
+      <revenue>86000</revenue>
+      <ad_spend>35200</ad_spend>
+      <cogs>31400</cogs>
+      <shipping_cost>5500</shipping_cost>
+      <refunds>4100</refunds>
+      <orders>1170</orders>
+      <new_customers>560</new_customers>
+      <repeat_revenue>18700</repeat_revenue>
+    </segment>
+    <segment channel="Email/CRM">
+      <revenue>88800</revenue>
+      <ad_spend>6600</ad_spend>
+      <cogs>27900</cogs>
+      <shipping_cost>4700</shipping_cost>
+      <refunds>1600</refunds>
+      <orders>1310</orders>
+      <new_customers>230</new_customers>
+      <repeat_revenue>59000</repeat_revenue>
+    </segment>
+  </period>
+</dashboard>

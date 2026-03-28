@@ -1,0 +1,481 @@
+{
+  "id": "C23F3350-AC4F-488E-B17B-70E86D680B73",
+  "name": "Dashboard Metrics GenAI Profit Insights",
+  "nodes": [
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "analysis-dashboard-name",
+              "name": "dashboard_name",
+              "type": "string",
+              "value": "={{ $json.dashboard_name || 'Dashboard Performance Review' }}"
+            },
+            {
+              "id": "analysis-source-path",
+              "name": "source_file_path",
+              "type": "string",
+              "value": "={{ $json.source_file_path || $env.SOURCE_FILE_PATH || '/Users/harshpaul/Documents/Movies1/data/sample_dashboard_metrics.csv' }}"
+            },
+            {
+              "id": "analysis-business-context",
+              "name": "business_context",
+              "type": "string",
+              "value": "={{ $json.business_context || 'Business performance dataset used to identify growth, efficiency, and investment patterns.' }}"
+            },
+            {
+              "id": "analysis-profit-goal",
+              "name": "profit_goal",
+              "type": "string",
+              "value": "={{ $json.profit_goal || 'Increase profit by shifting future investment toward stronger segments and reducing weak-spend areas.' }}"
+            },
+            {
+              "id": "analysis-audience",
+              "name": "audience",
+              "type": "string",
+              "value": "={{ $json.audience || 'Business stakeholders' }}"
+            },
+            {
+              "id": "analysis-reporting-currency",
+              "name": "reporting_currency",
+              "type": "string",
+              "value": "={{ $json.reporting_currency || $json.currency || 'USD' }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "analysis_settings",
+      "name": "Analysis Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        320,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "execute_workflow_trigger",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "triggerTimes": {
+          "item": [
+            {
+              "mode": "everyDay",
+              "hour": 9,
+              "minute": 0
+            },
+            {
+              "mode": "everyWeek",
+              "hour": 9,
+              "minute": 0,
+              "weekday": "1"
+            }
+          ]
+        }
+      },
+      "id": "cron_trigger",
+      "name": "Daily/Weekly Trigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [
+        80,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const originalPath = String($json.source_file_path || '').trim();\n\nif (!originalPath) {\n  throw new Error('Set source_file_path in Analysis Settings before running the workflow.');\n}\n\nconst allowedRoots = [\n  '/Users/harshpaul/.n8n-files',\n  '/Users/harshpaul/Documents/Movies1/data',\n];\n\nconst normalizedOriginalPath = originalPath.replace(/\\/+$/, '');\nconst isAllowedPath = allowedRoots.some((root) => normalizedOriginalPath === root || normalizedOriginalPath.startsWith(root + '/'));\n\nif (!isAllowedPath) {\n  const baseName = originalPath.split('/').filter(Boolean).pop() || 'dashboard-source';\n  const suggestedPath = '/Users/harshpaul/Documents/Movies1/data/' + baseName.replace(/[^A-Za-z0-9._-]/g, '_');\n  throw new Error(\n    'n8n can only read files from /Users/harshpaul/.n8n-files or /Users/harshpaul/Documents/Movies1/data. Copy the file there first, then set source_file_path to ' + suggestedPath,\n  );\n}\n\nreturn {\n  json: {\n    ...$json,\n    source_file_path_original: originalPath,\n    source_file_path_resolved: originalPath,\n  },\n};"
+      },
+      "id": "resolve_source_file",
+      "name": "Resolve Source File",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{$json.source_file_path_resolved || $json.source_file_path || $env.SOURCE_FILE_PATH || '/Users/harshpaul/Documents/Movies1/data/sample_dashboard_metrics.csv'}}",
+        "dataPropertyName": "data"
+      },
+      "id": "read_dashboard_file",
+      "name": "Read Dashboard File",
+      "type": "n8n-nodes-base.readBinaryFiles",
+      "typeVersion": 1,
+      "position": [
+        800,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const settings = { ...$json };\nconst binaryData = $input.item.binary?.data;\n\nif (!binaryData) {\n  throw new Error('No source file was read. Set source_file_path in Analysis Settings to a local CSV, XLSX, XML, or dashboard image file.');\n}\n\nconst fileName = binaryData.fileName || String(settings.source_file_path || '').split('/').pop() || 'dashboard-source';\nconst explicitExtension = String(binaryData.fileExtension || '').trim().toLowerCase();\nconst pathExtension = fileName.includes('.') ? fileName.split('.').pop().toLowerCase() : '';\nconst extension = explicitExtension || pathExtension;\nconst mimeType = String(binaryData.mimeType || '').toLowerCase();\n\nconst structuredExtensions = ['csv', 'xlsx', 'xls', 'ods'];\nconst imageExtensions = ['png', 'jpg', 'jpeg', 'webp'];\n\nlet sourceFileKind = 'unsupported';\nif (structuredExtensions.includes(extension)) {\n  sourceFileKind = 'structured';\n} else if (extension === 'xml' || mimeType.includes('xml')) {\n  sourceFileKind = 'xml';\n} else if (imageExtensions.includes(extension) || mimeType.startsWith('image/')) {\n  sourceFileKind = 'image';\n}\n\nif (sourceFileKind === 'unsupported') {\n  throw new Error('Unsupported source file type. Use CSV, XLSX, XLS, ODS, XML, PNG, JPG, JPEG, or WEBP.');\n}\n\nreturn {\n  json: {\n    ...settings,\n    input_mode: settings.input_mode || 'local_file',\n    source_file_name: fileName,\n    source_file_extension: extension || null,\n    source_mime_type: mimeType || 'application/octet-stream',\n    source_file_kind: sourceFileKind,\n  },\n  binary: {\n    data: {\n      ...binaryData,\n      fileName,\n      fileExtension: extension || undefined,\n      mimeType: mimeType || binaryData.mimeType || 'application/octet-stream',\n    },\n  },\n};"
+      },
+      "id": "inspect_source_file",
+      "name": "Inspect Source File",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return items\n  .filter((item) => (item.json?.source_file_kind || '') === 'structured')\n  .map((item) => ({\n    json: {\n      ...(item.json || {}),\n    },\n    binary: item.binary?.data\n      ? {\n          data: {\n            ...item.binary.data,\n          },\n        }\n      : undefined,\n  }));"
+      },
+      "id": "structured_files_only",
+      "name": "Structured Files Only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "fromFile",
+        "binaryPropertyName": "data",
+        "options": {
+          "headerRow": true
+        }
+      },
+      "id": "parse_dashboard_file",
+      "name": "Parse Dashboard File",
+      "type": "n8n-nodes-base.spreadsheetFile",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const getNodeItems = (name) => {\n  try {\n    return $items(name, 0, 0) || [];\n  } catch (error) {\n    return [];\n  }\n};\n\nconst inspectSettings = getNodeItems('Inspect Source File')[0]?.json || {};\nconst localSettings = getNodeItems('Analysis Settings')[0]?.json || {};\nconst localFile = getNodeItems('Read Dashboard File')[0] || {};\nconst settings = Object.keys(inspectSettings).length ? inspectSettings : localSettings;\nconst sourceFileName = inspectSettings.source_file_name\n  || localFile.binary?.data?.fileName\n  || String(localSettings.source_file_path || '').split('/').pop()\n  || '';\nconst sourceFileExtension = inspectSettings.source_file_extension\n  || localFile.binary?.data?.fileExtension\n  || '';\nconst sourceFileKind = inspectSettings.source_file_kind || 'structured';\nconst rows = items.map((item) => item.json).filter((row) => Object.keys(row).length > 0);\n\nif (rows.length === 0) {\n  throw new Error('No dashboard rows were found in the provided file.');\n}\n\nconst dashboardName = String(settings.dashboard_name || 'Dashboard Performance Review').trim();\nconst businessContext = String(settings.business_context || 'Business performance dashboard used to identify growth, efficiency, and investment patterns.').trim();\nconst profitGoal = String(settings.profit_goal || 'Increase profit through better allocation decisions.').trim();\nconst reportingCurrency = String(settings.reporting_currency || 'USD').trim();\nconst audience = String(settings.audience || 'Business stakeholders').trim();\n\nconst nonEmpty = (value) => !(value === undefined || value === null || String(value).trim() === '');\nconst round = (value, digits = 2) => (Number.isFinite(value) ? Number(value.toFixed(digits)) : null);\n\nconst toNumber = (value) => {\n  if (typeof value === 'number') {\n    return Number.isFinite(value) ? value : null;\n  }\n\n  if (!nonEmpty(value)) {\n    return null;\n  }\n\n  let normalized = String(value).trim();\n  let negative = false;\n\n  if (/^\\(.*\\)$/.test(normalized)) {\n    negative = true;\n    normalized = normalized.slice(1, -1);\n  }\n\n  if (normalized.endsWith('%')) {\n    normalized = normalized.slice(0, -1);\n  }\n\n  normalized = normalized.replace(/[,$₹€£]/g, '').replace(/\\s+/g, '');\n  if (!normalized) {\n    return null;\n  }\n\n  const parsed = Number(normalized);\n  if (!Number.isFinite(parsed)) {\n    return null;\n  }\n\n  return negative ? -parsed : parsed;\n};\n\nconst toDate = (value) => {\n  if (!nonEmpty(value)) {\n    return null;\n  }\n\n  const normalized = String(value).trim();\n  const looksDateLike = /^\\d{4}[-/]\\d{2}[-/]\\d{2}/.test(normalized)\n    || /^\\d{1,2}\\/\\d{1,2}\\/\\d{2,4}$/.test(normalized)\n    || /^[A-Za-z]{3,9}\\s+\\d{4}/.test(normalized);\n\n  if (!looksDateLike) {\n    return null;\n  }\n\n  const parsed = Date.parse(normalized);\n  if (Number.isNaN(parsed)) {\n    return null;\n  }\n\n  return new Date(parsed);\n};\n\nconst allColumns = Array.from(new Set(rows.flatMap((row) => Object.keys(row))));\n\nconst columnProfiles = allColumns.map((name) => {\n  const values = rows.map((row) => row[name]).filter(nonEmpty);\n  const numericValues = values.map(toNumber).filter((value) => value !== null);\n  const dateValues = values.map(toDate).filter((value) => value !== null);\n  const uniqueValues = Array.from(new Set(values.map((value) => String(value).trim())));\n  const loweredName = name.toLowerCase();\n\n  let type = 'categorical';\n  if (values.length > 0) {\n    const numericRatio = numericValues.length / values.length;\n    const dateRatio = dateValues.length / values.length;\n    const idLike = /(^|_)(id|sku|zip|postal|phone|code)(_|$)/.test(loweredName);\n\n    if (!idLike && numericRatio >= 0.85) {\n      type = 'numeric';\n    } else if (dateRatio >= 0.85) {\n      type = 'date';\n    }\n  }\n\n  const sum = numericValues.reduce((acc, value) => acc + value, 0);\n  const average = numericValues.length ? sum / numericValues.length : null;\n\n  return {\n    name,\n    type,\n    non_empty_count: values.length,\n    unique_count: uniqueValues.length,\n    sample_values: uniqueValues.slice(0, 3),\n    sum: type === 'numeric' ? round(sum) : null,\n    average: type === 'numeric' ? round(average) : null,\n    min: type === 'numeric' && numericValues.length ? round(Math.min(...numericValues)) : null,\n    max: type === 'numeric' && numericValues.length ? round(Math.max(...numericValues)) : null,\n  };\n});\n\nconst numericColumns = columnProfiles.filter((column) => column.type === 'numeric');\nconst dateColumns = columnProfiles.filter((column) => column.type === 'date');\nconst categoricalColumns = columnProfiles.filter((column) => column.type === 'categorical');\n\nconst findNumericColumn = (pattern, excludePattern) => {\n  const match = numericColumns.find((column) => {\n    const loweredName = column.name.toLowerCase();\n    return pattern.test(loweredName) && (!excludePattern || !excludePattern.test(loweredName));\n  });\n\n  return match ? match.name : null;\n};\n\nconst revenueColumn = findNumericColumn(/revenue|sales|gross|income|gmv|arr|mrr|bookings|turnover/);\nconst profitColumn = findNumericColumn(/(^|_)(profit|gross_profit|net_profit|contribution|ebitda)(_|$)/, /margin|rate|ratio/);\nconst volumeColumn = findNumericColumn(/orders|units|transactions|customers|users|sessions|leads|bookings/);\nconst repeatRevenueColumn = findNumericColumn(/repeat_revenue|repeat|retention|renewal/);\nconst costColumns = numericColumns\n  .filter((column) => /(cost|spend|expense|cogs|refund|return|shipping|discount|fee|opex|marketing)/.test(column.name.toLowerCase()))\n  .filter((column) => !/margin|rate|ratio/.test(column.name.toLowerCase()))\n  .map((column) => column.name);\n\nconst primaryMetric = profitColumn || (revenueColumn && costColumns.length ? 'derived_profit' : revenueColumn || numericColumns[0]?.name || null);\nconst dateColumn = dateColumns[0]?.name || null;\n\nconst numericValue = (row, columnName) => {\n  if (!columnName) {\n    return 0;\n  }\n\n  const value = toNumber(row[columnName]);\n  return value === null ? 0 : value;\n};\n\nconst rowCost = (row) => costColumns.reduce((sum, columnName) => sum + numericValue(row, columnName), 0);\nconst rowRevenue = (row) => (revenueColumn ? numericValue(row, revenueColumn) : 0);\nconst rowProfit = (row) => {\n  if (profitColumn) {\n    return numericValue(row, profitColumn);\n  }\n\n  if (revenueColumn) {\n    return rowRevenue(row) - rowCost(row);\n  }\n\n  return 0;\n};\n\nconst rowPrimaryMetric = (row) => {\n  if (!primaryMetric) {\n    return 0;\n  }\n\n  if (primaryMetric === 'derived_profit') {\n    return rowProfit(row);\n  }\n\n  return numericValue(row, primaryMetric);\n};\n\nconst totalRevenue = revenueColumn ? round(rows.reduce((sum, row) => sum + rowRevenue(row), 0)) : null;\nconst totalCost = costColumns.length ? round(rows.reduce((sum, row) => sum + rowCost(row), 0)) : null;\nconst totalProfit = (profitColumn || revenueColumn) ? round(rows.reduce((sum, row) => sum + rowProfit(row), 0)) : null;\nconst primaryMetricTotal = primaryMetric ? round(rows.reduce((sum, row) => sum + rowPrimaryMetric(row), 0)) : null;\nconst profitMargin = totalRevenue && totalProfit !== null ? round(totalProfit / totalRevenue, 4) : null;\nconst repeatRevenueTotal = repeatRevenueColumn ? round(rows.reduce((sum, row) => sum + numericValue(row, repeatRevenueColumn), 0)) : null;\n\nconst preferredDimensionPattern = /channel|source|campaign|product|category|segment|region|team|market|plan|brand|genre/;\nconst dimensionCandidates = categoricalColumns\n  .filter((column) => column.unique_count > 1)\n  .filter((column) => column.unique_count <= Math.min(12, rows.length))\n  .filter((column) => !/(^|_)(id|sku|email|phone|url|link|code)(_|$)/.test(column.name.toLowerCase()))\n  .sort((left, right) => {\n    const leftPreferred = preferredDimensionPattern.test(left.name.toLowerCase()) ? 1 : 0;\n    const rightPreferred = preferredDimensionPattern.test(right.name.toLowerCase()) ? 1 : 0;\n    if (leftPreferred !== rightPreferred) {\n      return rightPreferred - leftPreferred;\n    }\n    return left.unique_count - right.unique_count;\n  });\n\nconst selectedDimensions = dimensionCandidates.slice(0, 3).map((column) => column.name);\n\nconst aggregateRows = (groupRows) => {\n  const revenue = revenueColumn ? groupRows.reduce((sum, row) => sum + rowRevenue(row), 0) : null;\n  const cost = costColumns.length ? groupRows.reduce((sum, row) => sum + rowCost(row), 0) : null;\n  const profit = (profitColumn || revenueColumn) ? groupRows.reduce((sum, row) => sum + rowProfit(row), 0) : null;\n  const primary = primaryMetric ? groupRows.reduce((sum, row) => sum + rowPrimaryMetric(row), 0) : null;\n  const volume = volumeColumn ? groupRows.reduce((sum, row) => sum + numericValue(row, volumeColumn), 0) : null;\n\n  return {\n    row_count: groupRows.length,\n    total_revenue: round(revenue),\n    total_cost: round(cost),\n    total_profit: round(profit),\n    primary_metric_value: round(primary),\n    profit_margin: profit !== null && revenue ? round(profit / revenue, 4) : null,\n    volume: round(volume),\n  };\n};\n\nconst dimensionInsights = selectedDimensions.map((dimensionName) => {\n  const grouped = {};\n\n  rows.forEach((row) => {\n    const key = nonEmpty(row[dimensionName]) ? String(row[dimensionName]).trim() : 'Unknown';\n    grouped[key] = grouped[key] || [];\n    grouped[key].push(row);\n  });\n\n  const ranked = Object.entries(grouped)\n    .map(([value, groupRows]) => ({\n      dimension: dimensionName,\n      value,\n      ...aggregateRows(groupRows),\n    }))\n    .sort((left, right) => {\n      const rightValue = right.total_profit ?? right.primary_metric_value ?? 0;\n      const leftValue = left.total_profit ?? left.primary_metric_value ?? 0;\n      return rightValue - leftValue;\n    });\n\n  return {\n    dimension: dimensionName,\n    top_performers: ranked.slice(0, 3),\n    weak_spots: [...ranked]\n      .sort((left, right) => {\n        const leftValue = left.total_profit ?? left.primary_metric_value ?? 0;\n        const rightValue = right.total_profit ?? right.primary_metric_value ?? 0;\n        return leftValue - rightValue;\n      })\n      .slice(0, 3),\n  };\n});\n\nconst bestSegments = dimensionInsights[0]?.top_performers || [];\nconst weakSegments = dimensionInsights[0]?.weak_spots || [];\n\nlet trendSnapshot = null;\nif (dateColumn) {\n  const groupedByDate = {};\n\n  rows.forEach((row) => {\n    const parsedDate = toDate(row[dateColumn]);\n    if (!parsedDate) {\n      return;\n    }\n\n    const key = parsedDate.toISOString().slice(0, 10);\n    groupedByDate[key] = groupedByDate[key] || [];\n    groupedByDate[key].push(row);\n  });\n\n  const series = Object.keys(groupedByDate)\n    .sort()\n    .map((period) => ({\n      period,\n      ...aggregateRows(groupedByDate[period]),\n    }));\n\n  if (series.length > 0) {\n    const latest = series[series.length - 1];\n    const previous = series.length > 1 ? series[series.length - 2] : null;\n    const previousPrimary = previous ? previous.primary_metric_value : null;\n    const latestPrimary = latest.primary_metric_value;\n    const primaryMetricChange = previousPrimary !== null ? latestPrimary - previousPrimary : null;\n\n    trendSnapshot = {\n      date_column: dateColumn,\n      periods_analyzed: series.length,\n      latest_period: latest.period,\n      previous_period: previous?.period || null,\n      primary_metric_latest: latestPrimary,\n      primary_metric_previous: previousPrimary,\n      primary_metric_change: round(primaryMetricChange),\n      primary_metric_change_pct: previousPrimary ? round(primaryMetricChange / previousPrimary, 4) : null,\n      revenue_change: previous && latest.total_revenue !== null && previous.total_revenue !== null\n        ? round(latest.total_revenue - previous.total_revenue)\n        : null,\n      profit_change: previous && latest.total_profit !== null && previous.total_profit !== null\n        ? round(latest.total_profit - previous.total_profit)\n        : null,\n      recent_series: series.slice(-6),\n    };\n  }\n}\n\nconst numericHighlights = numericColumns\n  .map((column) => ({\n    metric: column.name,\n    total: column.sum,\n    average: column.average,\n    min: column.min,\n    max: column.max,\n  }))\n  .sort((left, right) => Math.abs(right.total || 0) - Math.abs(left.total || 0))\n  .slice(0, 8);\n\nconst costBreakdown = costColumns\n  .map((columnName) => ({\n    metric: columnName,\n    total: round(rows.reduce((sum, row) => sum + numericValue(row, columnName), 0)),\n  }))\n  .sort((left, right) => (right.total || 0) - (left.total || 0));\n\nconst inferenceNotes = [];\nif (!profitColumn && revenueColumn && costColumns.length) {\n  inferenceNotes.push('Profit was derived as ' + revenueColumn + ' minus ' + costColumns.join(', ') + '.');\n}\nif (!dateColumn) {\n  inferenceNotes.push('No date column was detected, so period-over-period trend analysis is limited.');\n}\nif (!selectedDimensions.length) {\n  inferenceNotes.push('No clear low-cardinality segment column was detected for breakout analysis.');\n}\nif (!revenueColumn) {\n  inferenceNotes.push('No explicit revenue column was detected; analysis falls back to the strongest numeric metric available.');\n}\n\nreturn [{\n  json: {\n    analysis_mode: 'structured',\n    analysis_context: {\n      dashboard_name: dashboardName,\n      business_context: businessContext,\n      profit_goal: profitGoal,\n      audience,\n      reporting_currency: reportingCurrency,\n      source_file_path: String(settings.source_file_path || '').trim(),\n      input_mode: 'local_file',\n      source_file_name: String(sourceFileName || '').trim(),\n      source_file_extension: String(sourceFileExtension || '').trim(),\n      source_file_kind: String(sourceFileKind || 'structured').trim(),\n    },\n    dataset_profile: {\n      row_count: rows.length,\n      column_count: allColumns.length,\n      numeric_columns: numericColumns.map((column) => column.name),\n      categorical_columns: categoricalColumns.map((column) => column.name),\n      date_column: dateColumn,\n      profiled_columns: columnProfiles,\n    },\n    inferred_metrics: {\n      primary_metric: primaryMetric,\n      revenue_metric: revenueColumn,\n      profit_metric: profitColumn || (revenueColumn ? 'derived_profit' : null),\n      cost_metrics: costColumns,\n      volume_metric: volumeColumn,\n      repeat_revenue_metric: repeatRevenueColumn,\n      dimension_columns: selectedDimensions,\n    },\n    summary: {\n      total_revenue: totalRevenue,\n      total_cost: totalCost,\n      total_profit: totalProfit,\n      profit_margin: profitMargin,\n      primary_metric_total: primaryMetricTotal,\n      repeat_revenue_total: repeatRevenueTotal,\n      row_count: rows.length,\n    },\n    cost_breakdown: costBreakdown,\n    best_segments: bestSegments,\n    weak_segments: weakSegments,\n    dimension_insights: dimensionInsights,\n    trend_snapshot: trendSnapshot,\n    numeric_highlights: numericHighlights,\n    inference_notes: inferenceNotes,\n    sample_rows: rows.slice(0, 3),\n  },\n}];"
+      },
+      "id": "profile_dashboard_metrics",
+      "name": "Profile Dashboard Metrics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return items\n  .filter((item) => (item.json?.source_file_kind || '') === 'xml')\n  .map((item) => {\n    const json = item.json || {};\n    const binaryData = item.binary?.data;\n    if (!binaryData?.data) {\n      throw new Error('XML source file is missing binary content.');\n    }\n\n    const xmlText = Buffer.from(binaryData.data, 'base64').toString('utf8');\n    const tagMatches = Array.from(xmlText.matchAll(/<([A-Za-z0-9:_-]+)/g))\n      .map((match) => match[1])\n      .filter((tag) => tag && !tag.startsWith('?') && !tag.startsWith('!'));\n    const uniqueTags = Array.from(new Set(tagMatches)).slice(0, 25);\n\n    return {\n      json: {\n        analysis_mode: 'xml_direct',\n        analysis_context: {\n          dashboard_name: String(json.dashboard_name || 'Dashboard XML Review').trim(),\n          business_context: String(json.business_context || 'Business dashboard XML export').trim(),\n          profit_goal: String(json.profit_goal || 'Increase profit through better allocation decisions.').trim(),\n          audience: String(json.audience || 'Business stakeholders').trim(),\n          reporting_currency: String(json.reporting_currency || 'USD').trim(),\n          source_file_path: String(json.source_file_path || '').trim(),\n          input_mode: String(json.input_mode || 'local_file').trim(),\n          source_file_name: String(json.source_file_name || '').trim(),\n          source_file_extension: String(json.source_file_extension || 'xml').trim(),\n          source_file_kind: 'xml',\n        },\n        dataset_profile: {\n          row_count: null,\n          column_count: null,\n          numeric_columns: [],\n          categorical_columns: [],\n          date_column: null,\n          profiled_columns: [],\n        },\n        inferred_metrics: {\n          primary_metric: null,\n          revenue_metric: null,\n          profit_metric: null,\n          cost_metrics: [],\n          volume_metric: null,\n          repeat_revenue_metric: null,\n          dimension_columns: [],\n        },\n        summary: {\n          total_revenue: null,\n          total_cost: null,\n          total_profit: null,\n          profit_margin: null,\n          primary_metric_total: null,\n          repeat_revenue_total: null,\n          row_count: null,\n        },\n        best_segments: [],\n        weak_segments: [],\n        trend_snapshot: null,\n        inference_notes: [\n          'Insights are based on XML labels, tags, and metric names detected in the file.',\n        ],\n        source_payload: {\n          xml_excerpt: xmlText.slice(0, 45000),\n          xml_char_count: xmlText.length,\n          xml_tag_samples: uniqueTags,\n        },\n      },\n    };\n  });"
+      },
+      "id": "prepare_xml_analysis",
+      "name": "Prepare XML Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return items\n  .filter((item) => (item.json?.source_file_kind || '') === 'image')\n  .map((item) => {\n    const json = item.json || {};\n    const binaryData = item.binary?.data;\n    if (!binaryData?.data) {\n      throw new Error('Dashboard image is missing binary content.');\n    }\n\n    return {\n      json: {\n        analysis_mode: 'image_direct',\n        analysis_context: {\n          dashboard_name: String(json.dashboard_name || 'Dashboard Image Review').trim(),\n          business_context: String(json.business_context || 'Dashboard screenshot for visual KPI review').trim(),\n          profit_goal: String(json.profit_goal || 'Increase profit through better allocation decisions.').trim(),\n          audience: String(json.audience || 'Business stakeholders').trim(),\n          reporting_currency: String(json.reporting_currency || 'USD').trim(),\n          source_file_path: String(json.source_file_path || '').trim(),\n          input_mode: String(json.input_mode || 'local_file').trim(),\n          source_file_name: String(json.source_file_name || '').trim(),\n          source_file_extension: String(json.source_file_extension || '').trim(),\n          source_file_kind: 'image',\n        },\n        dataset_profile: {\n          row_count: null,\n          column_count: null,\n          numeric_columns: [],\n          categorical_columns: [],\n          date_column: null,\n          profiled_columns: [],\n        },\n        inferred_metrics: {\n          primary_metric: null,\n          revenue_metric: null,\n          profit_metric: null,\n          cost_metrics: [],\n          volume_metric: null,\n          repeat_revenue_metric: null,\n          dimension_columns: [],\n        },\n        summary: {\n          total_revenue: null,\n          total_cost: null,\n          total_profit: null,\n          profit_margin: null,\n          primary_metric_total: null,\n          repeat_revenue_total: null,\n          row_count: null,\n        },\n        best_segments: [],\n        weak_segments: [],\n        trend_snapshot: null,\n        inference_notes: [\n          'Insights are based on visible KPI cards, chart labels, and patterns detected in the dashboard image.',\n        ],\n        source_payload: {\n          image_base64: binaryData.data,\n          image_mime_type: String(binaryData.mimeType || json.source_mime_type || 'image/png'),\n        },\n      },\n    };\n  });"
+      },
+      "id": "prepare_image_analysis",
+      "name": "Prepare Image Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ \"Bearer \" + ($env.GROQ_API_KEY || $vars.GROQ_API_KEY || \"\") }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => {\n  const style = (($env.REPORT_STYLE || 'exec_brief') + '').toLowerCase();\n  const styleInstructions = {\n    exec_brief: 'Output format: Executive Brief. Use up to 220 words. Sections: Headline, What Changed, Success Patterns, Failure Patterns, 3 Next Actions.',\n    analyst_deep_dive: 'Output format: Analyst Deep Dive. Use up to 520 words. Sections: Overall Performance, Success Patterns, Failure Patterns, Investment Moves, 3 Prioritized Actions, Growth Watchouts.',\n    anomaly_alert: 'Output format: Alert Style. Use up to 240 words. Sections: Alerts, Likely Causes, Immediate Moves.'\n  };\n\n  const instruction = styleInstructions[style] || styleInstructions.exec_brief;\n  const analysisMode = ($json.analysis_mode || 'structured') + '';\n  const context = $json.analysis_context || {};\n  const contextText =\n    '- Dashboard: ' + (context.dashboard_name || 'Dashboard') + '\\n' +\n    '- Context: ' + (context.business_context || 'Business performance data') + '\\n' +\n    '- Profit goal: ' + (context.profit_goal || 'Increase profit') + '\\n' +\n    '- Audience: ' + (context.audience || 'Business stakeholders') + '\\n' +\n    '- Currency: ' + (context.reporting_currency || 'USD') + '\\n' +\n    '- Source type: ' + (context.source_file_kind || 'structured') + '\\n' +\n    '- Source file: ' + (context.source_file_name || 'dashboard file');\n\n  const commonRequirements =\n    'Always include:\\n' +\n    '- A plain-English performance summary\\n' +\n    '- Success patterns that are worth continuing or increasing investment behind\\n' +\n    '- Failure patterns or weak spots that need fixing or budget reduction\\n' +\n    '- Actionable insights tied to future investments, growth, and profit improvement\\n' +\n    '- Concrete next steps that leadership can act on this week\\n' +\n    '- A short note when any conclusion is inferred rather than explicitly labeled in the source';\n\n  const systemPrompt = 'You are a senior commercial strategy analyst. Convert dashboard sources into plain-English insights that help operators increase profit, margin quality, and sustainable growth. Be precise, prioritize investment decisions, and clearly label uncertainty.';\n\n  if (analysisMode === 'image_direct') {\n    return {\n      model: $env.GROQ_VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct',\n      temperature: 0.2,\n      messages: [\n        {\n          role: 'system',\n          content: systemPrompt + ' You can inspect dashboard screenshots and reason from KPI cards, chart labels, legends, and visible changes.'\n        },\n        {\n          role: 'user',\n          content: [\n            {\n              type: 'text',\n              text:\n                'Analyze this dashboard image for future profit growth.\\n' +\n                instruction + '\\n\\n' +\n                'Business context:\\n' + contextText + '\\n\\n' +\n                commonRequirements + '\\n\\n' +\n                'Pay extra attention to which channels, products, campaigns, or segments deserve more investment versus tighter control.'\n            },\n            {\n              type: 'image_url',\n              image_url: {\n                url: 'data:' + ($json.source_payload?.image_mime_type || 'image/png') + ';base64,' + ($json.source_payload?.image_base64 || '')\n              }\n            }\n          ]\n        }\n      ]\n    };\n  }\n\n  if (analysisMode === 'xml_direct') {\n    return {\n      model: $env.GROQ_MODEL || 'openai/gpt-oss-120b',\n      temperature: 0.2,\n      messages: [\n        {\n          role: 'system',\n          content: systemPrompt + ' When working from XML, infer the business meaning from tags, attributes, and embedded values without pretending certainty.'\n        },\n        {\n          role: 'user',\n          content:\n            'Analyze this dashboard XML export for future profit growth.\\n' +\n            instruction + '\\n\\n' +\n            'Business context:\\n' + contextText + '\\n\\n' +\n            commonRequirements + '\\n\\n' +\n            'XML tag samples: ' + (($json.source_payload?.xml_tag_samples || []).join(', ') || 'n/a') + '\\n\\n' +\n            'Dashboard XML excerpt:\\n' + ($json.source_payload?.xml_excerpt || '')\n        }\n      ]\n    };\n  }\n\n  return {\n    model: $env.GROQ_MODEL || 'openai/gpt-oss-120b',\n    temperature: 0.2,\n    messages: [\n      {\n        role: 'system',\n        content: systemPrompt\n      },\n      {\n        role: 'user',\n        content:\n          'Analyze this dashboard snapshot for future profit growth.\\n' +\n          instruction + '\\n\\n' +\n          'Business context:\\n' + contextText + '\\n\\n' +\n          commonRequirements + '\\n\\n' +\n          'Profiled dashboard JSON:\\n' + JSON.stringify($json, null, 2)\n      }\n    ]\n  };\n})() }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "genai_request",
+      "name": "Generate AI Insights",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const getNodeItems = (name) => {\n  try {\n    return $items(name, 0, 0) || [];\n  } catch (error) {\n    return [];\n  }\n};\n\nconst content = $json.choices?.[0]?.message?.content || 'No AI summary generated.';\nconst structuredSnapshot = getNodeItems('Profile Dashboard Metrics')[0]?.json || {};\nconst xmlSnapshot = getNodeItems('Prepare XML Analysis')[0]?.json || {};\nconst imageSnapshot = getNodeItems('Prepare Image Analysis')[0]?.json || {};\nconst localSettings = getNodeItems('Analysis Settings')[0]?.json || {};\nconst localFile = getNodeItems('Read Dashboard File')[0] || {};\n\nconst snapshot = Object.keys(structuredSnapshot).length\n  ? structuredSnapshot\n  : Object.keys(xmlSnapshot).length\n    ? xmlSnapshot\n    : imageSnapshot;\n\nconst reportDate = new Date().toISOString().slice(0, 10);\nconst style = (($env.REPORT_STYLE || 'exec_brief') + '').toLowerCase();\nconst analysisContext = snapshot.analysis_context || {};\nconst dashboardName = analysisContext.dashboard_name || localSettings.dashboard_name || 'Dashboard Metrics';\nconst currency = analysisContext.reporting_currency || localSettings.reporting_currency || 'USD';\nconst sourceFileName = analysisContext.source_file_name || localFile.binary?.data?.fileName || String(localSettings.source_file_path || '').split('/').pop() || 'dashboard file';\nconst sourceFileKind = analysisContext.source_file_kind || 'structured';\n\nconst styleLabel = {\n  exec_brief: 'Executive Brief',\n  analyst_deep_dive: 'Analyst Deep Dive',\n  anomaly_alert: 'Anomaly Alert',\n}[style] || 'Executive Brief';\n\nconst formatMoney = (value) => {\n  if (value === null || value === undefined || !Number.isFinite(value)) {\n    return 'n/a';\n  }\n\n  try {\n    return new Intl.NumberFormat('en-US', {\n      style: 'currency',\n      currency,\n      maximumFractionDigits: 0,\n    }).format(value);\n  } catch (error) {\n    return currency + ' ' + Number(value).toFixed(0);\n  }\n};\n\nconst formatPercent = (value) => {\n  if (value === null || value === undefined || !Number.isFinite(value)) {\n    return 'n/a';\n  }\n  return (value * 100).toFixed(1) + '%';\n};\n\nconst best = snapshot.best_segments?.[0] || null;\nconst weak = snapshot.weak_segments?.[0] || null;\nconst trend = snapshot.trend_snapshot || null;\nconst sourceLabelMap = {\n  structured: 'Structured dashboard file',\n  xml: 'XML dashboard export',\n  image: 'Dashboard image',\n};\nconst sourceLabel = sourceLabelMap[sourceFileKind] || 'Local file';\n\nconst emailSubject = dashboardName + ' Profit Insight Report - ' + reportDate;\nconst message = [\n  dashboardName + ' (' + reportDate + ') - ' + styleLabel,\n  '',\n  content,\n  '',\n  'Detected Snapshot:',\n  '- Input source: ' + sourceLabel + (sourceFileName ? ' (' + sourceFileName + ')' : ''),\n  analysisContext.source_file_path ? '- Source path: ' + analysisContext.source_file_path : '',\n  snapshot.dataset_profile?.row_count !== null && snapshot.dataset_profile?.row_count !== undefined\n    ? '- Rows analyzed: ' + snapshot.dataset_profile.row_count\n    : '',\n  snapshot.summary?.total_revenue !== null && snapshot.summary?.total_revenue !== undefined\n    ? '- Total revenue: ' + formatMoney(snapshot.summary.total_revenue)\n    : '',\n  snapshot.summary?.total_cost !== null && snapshot.summary?.total_cost !== undefined\n    ? '- Total cost: ' + formatMoney(snapshot.summary.total_cost)\n    : '',\n  snapshot.summary?.total_profit !== null && snapshot.summary?.total_profit !== undefined\n    ? '- Total profit: ' + formatMoney(snapshot.summary.total_profit)\n    : '',\n  snapshot.summary?.profit_margin !== null && snapshot.summary?.profit_margin !== undefined\n    ? '- Profit margin: ' + formatPercent(snapshot.summary.profit_margin)\n    : '',\n  snapshot.inferred_metrics?.primary_metric\n    ? '- Primary metric analyzed: ' + snapshot.inferred_metrics.primary_metric\n    : '',\n  best\n    ? '- Strongest segment (' + best.dimension + '): ' + best.value + ' | Profit: ' + (best.total_profit !== null && best.total_profit !== undefined ? formatMoney(best.total_profit) : 'n/a') + ' | Revenue: ' + (best.total_revenue !== null && best.total_revenue !== undefined ? formatMoney(best.total_revenue) : 'n/a')\n    : '',\n  weak\n    ? '- Weakest segment (' + weak.dimension + '): ' + weak.value + ' | Profit: ' + (weak.total_profit !== null && weak.total_profit !== undefined ? formatMoney(weak.total_profit) : 'n/a') + ' | Revenue: ' + (weak.total_revenue !== null && weak.total_revenue !== undefined ? formatMoney(weak.total_revenue) : 'n/a')\n    : '',\n  trend?.latest_period\n    ? '- Latest period change: ' + trend.latest_period + (trend.primary_metric_change_pct !== null && trend.primary_metric_change_pct !== undefined ? ' | Primary metric vs prior period: ' + formatPercent(trend.primary_metric_change_pct) : '')\n    : '',\n  sourceFileKind === 'xml' && snapshot.source_payload?.xml_tag_samples?.length\n    ? '- XML tags sampled: ' + snapshot.source_payload.xml_tag_samples.join(', ')\n    : '',\n  sourceFileKind === 'image'\n    ? '- Visual analysis mode: Dashboard screenshot review'\n    : '',\n  snapshot.inference_notes?.length\n    ? '- Inference note: ' + snapshot.inference_notes[0]\n    : '',\n].filter(Boolean).join('\\n');\n\nreturn {\n  json: {\n    report_date: reportDate,\n    report_style: style,\n    dashboard_name: dashboardName,\n    insights: content,\n    email_subject: emailSubject,\n    summary_message: message,\n    input_mode: analysisContext.input_mode || 'local_file',\n    source_file_name: sourceFileName,\n    source_via: sourceFileKind,\n  },\n};"
+      },
+      "id": "format_message",
+      "name": "Format Delivery Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "gmail-recipient-email",
+              "name": "recipient_email",
+              "type": "string",
+              "value": ""
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "email_recipient_settings",
+      "name": "Email Recipient",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const nodemailer = require('nodemailer');\n\nconst parseBoolean = (value, fallback) => {\n  const normalized = String(value ?? '').trim().toLowerCase();\n  if (!normalized) return fallback;\n  return ['1', 'true', 'yes', 'y', 'on'].includes(normalized);\n};\n\nconst requiredEnv = ['REPORT_FROM_EMAIL', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD'];\nconst missing = requiredEnv.filter((name) => !String($env[name] || '').trim());\nif (missing.length > 0) {\n  throw new Error('Missing environment variables: ' + missing.join(', '));\n}\n\nconst getNodeItems = (name) => {\n  try {\n    return $items(name, 0, 0) || [];\n  } catch (error) {\n    return [];\n  }\n};\n\nconst emailNode = getNodeItems('Email Recipient')[0]?.json || {};\nconst recipient = [\n  $json.recipient_email,\n  emailNode.recipient_email,\n  $env.REPORT_TO_EMAIL,\n].map((value) => String(value || '').trim()).find(Boolean) || '';\nif (!recipient) {\n  throw new Error('Missing email recipient. Type the address in the Email Recipient node before running the workflow.');\n}\n\nconst transportOptions = {\n  host: $env.SMTP_HOST,\n  port: Number($env.SMTP_PORT || 465),\n  secure: parseBoolean($env.SMTP_SECURE, true),\n  auth: {\n    user: $env.SMTP_USER,\n    pass: $env.SMTP_PASSWORD,\n  },\n};\n\nif (transportOptions.secure === false && parseBoolean($env.SMTP_DISABLE_STARTTLS, false)) {\n  transportOptions.ignoreTLS = true;\n}\n\nif ($env.SMTP_CLIENT_HOSTNAME) {\n  transportOptions.name = $env.SMTP_CLIENT_HOSTNAME;\n}\n\nconst transporter = nodemailer.createTransport(transportOptions);\nconst info = await transporter.sendMail({\n  from: $env.REPORT_FROM_EMAIL,\n  to: recipient,\n  subject: $json.email_subject,\n  text: $json.summary_message,\n});\n\nreturn {\n  json: {\n    ...$json,\n    email_delivery: {\n      accepted: info.accepted,\n      rejected: info.rejected,\n      response: info.response,\n      messageId: info.messageId,\n      to: recipient,\n    },\n  },\n};"
+      },
+      "id": "email_send",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "disabled": false,
+      "position": [
+        2480,
+        300
+      ],
+      "continueOnFail": true
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Analysis Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily/Weekly Trigger": {
+      "main": [
+        [
+          {
+            "node": "Analysis Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analysis Settings": {
+      "main": [
+        [
+          {
+            "node": "Resolve Source File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Source File": {
+      "main": [
+        [
+          {
+            "node": "Read Dashboard File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Dashboard File": {
+      "main": [
+        [
+          {
+            "node": "Inspect Source File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inspect Source File": {
+      "main": [
+        [
+          {
+            "node": "Structured Files Only",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare XML Analysis",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare Image Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Files Only": {
+      "main": [
+        [
+          {
+            "node": "Parse Dashboard File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Dashboard File": {
+      "main": [
+        [
+          {
+            "node": "Profile Dashboard Metrics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Profile Dashboard Metrics": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare XML Analysis": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Image Analysis": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate AI Insights": {
+      "main": [
+        [
+          {
+            "node": "Format Delivery Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Delivery Message": {
+      "main": [
+        [
+          {
+            "node": "Email Recipient",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Recipient": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "pinData": {},
+  "versionId": "2"
+}

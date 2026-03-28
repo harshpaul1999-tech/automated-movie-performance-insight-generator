@@ -140,13 +140,15 @@ Important path rule:
 5. Leave n8n running so the scheduler can execute it.
 
 ## Screenshots
-### Workflow Overview
-![Workflow Overview](docs/screenshots/workflow-overview.png)
+### n8n Workflow UI
+![n8n Workflow UI](/Users/harshpaul/Documents/Movies1/docs/screenshots/n8n-workflow-ui.png)
 
-### Sample Output
-![Sample Output](docs/screenshots/sample-output.png)
+### Sample Email Output
+![Sample Email Output](/Users/harshpaul/Documents/Movies1/docs/screenshots/sample-email-output.png)
 
-Screenshot files:
+Additional repository visuals:
+- [n8n-workflow-ui.png](/Users/harshpaul/Documents/Movies1/docs/screenshots/n8n-workflow-ui.png)
+- [sample-email-output.png](/Users/harshpaul/Documents/Movies1/docs/screenshots/sample-email-output.png)
 - [workflow-overview.png](/Users/harshpaul/Documents/Movies1/docs/screenshots/workflow-overview.png)
 - [sample-output.png](/Users/harshpaul/Documents/Movies1/docs/screenshots/sample-output.png)
 
@@ -178,6 +180,8 @@ Movies1/
 │   └── sample_dashboard_metrics.xml
 ├── docs/
 │   └── screenshots/
+│       ├── n8n-workflow-ui.png
+│       ├── sample-email-output.png
 │       ├── workflow-overview.png
 │       └── sample-output.png
 ├── scripts/

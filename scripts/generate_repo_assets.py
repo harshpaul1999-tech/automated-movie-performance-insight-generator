@@ -4,7 +4,7 @@ from textwrap import wrap
 from PIL import Image, ImageDraw, ImageFont
 
 
-ROOT = Path("/Users/harshpaul/Documents/Movies1")
+ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "docs" / "screenshots"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 

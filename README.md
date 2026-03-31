@@ -1,100 +1,68 @@
-# n8n + GenAI Automation: Dashboard Metrics to Plain-English Insights
+# Automated Movie Performance Insight Generator
 
-## Repository Visibility
-This repository should be created as a **private GitHub repository** because it contains automation logic, local file-path assumptions, and environment-driven integrations for Groq and email delivery.
+## Problem Statement
+Movie and dashboard exports often contain useful performance signals, but they still require manual analysis to understand what is working, what is failing, and where future investment should go. This project automates that process using n8n plus GenAI so raw exports can be converted into plain-English performance insights, risk signals, and action-oriented recommendations.
 
-## Automation Problem Statement
-Business teams often export dashboard data but still need someone to manually read the numbers, identify what is working, spot what is failing, and recommend what to do next. That process is slow, inconsistent, and difficult to scale across daily or weekly reporting cycles.
+## What This Repository Contains
+- [Main workflow JSON](workflows/movie-kpi-genai-insights.json)
+- [Sample structured dashboard CSV](data/sample_dashboard_metrics.csv)
+- [Sample XML input](data/sample_dashboard_metrics.xml)
+- [Environment template](.env.example)
+- [Workflow builder script](scripts/build_simplified_workflow.cjs)
 
-This project solves that problem by using **n8n + GenAI** to:
-- read dashboard files from a controlled local path
-- analyze the data automatically
-- convert raw metrics into plain-English insights
-- highlight success and failure patterns
-- recommend actions for future growth and profit improvement
-- deliver the summary by email
+## Workflow Goal
+The workflow reads a local dashboard or movie-performance file, profiles the data, sends the interpreted metrics to a GenAI model, and delivers a polished summary by email.
 
-## What This Automation Does
-The workflow accepts a dashboard source file, classifies it by type, processes it, sends the structured or extracted context to a GenAI model, and emails a decision-ready report.
+Supported inputs:
+- CSV
+- XLSX
+- XLS
+- ODS
+- XML
+- Dashboard image files
 
-Supported input types:
-- `CSV`
-- `XLSX`
-- `XLS`
-- `ODS`
-- `XML`
-- dashboard image files: `PNG`, `JPG`, `JPEG`, `WEBP`
+## High-Level Workflow Steps
+1. **Trigger**
+   The workflow starts either manually or from a daily/weekly cron trigger.
 
-## n8n Workflow Files
-Workflow export included in this repository:
-- [movie-kpi-genai-insights.json](/Users/harshpaul/Documents/Movies1/workflows/movie-kpi-genai-insights.json)
+2. **Analysis Settings**
+   The workflow sets the business context, input file path, profit goal, audience, and reporting currency.
 
-Sample source files included:
-- [sample_dashboard_metrics.csv](/Users/harshpaul/Documents/Movies1/data/sample_dashboard_metrics.csv)
-- [sample_dashboard_metrics.xml](/Users/harshpaul/Documents/Movies1/data/sample_dashboard_metrics.xml)
+3. **Resolve Source File**
+   The source path is validated against allowed local folders before the file is read.
 
-## n8n Workflow Steps
-Current workflow nodes:
+4. **Read + Inspect File**
+   The workflow loads the file and classifies it as structured data, XML, or image.
 
-1. `When Executed by Another Workflow`  
-   Allows the workflow to be called from another n8n workflow if needed.
+5. **Structured Parsing / Specialized Preparation**
+   - Structured files are parsed into rows and columns.
+   - XML files are prepared for text-based interpretation.
+   - Images are prepared for vision-based interpretation.
 
-2. `Daily/Weekly Trigger`  
-   Runs the workflow automatically on a schedule.
+6. **Metric Profiling**
+   For structured files, the workflow infers important metrics, dimensions, and trend signals before sending them to GenAI.
 
-3. `Analysis Settings`  
-   Lets the user set:
-   - `dashboard_name`
-   - `source_file_path`
-   - `business_context`
-   - `profit_goal`
-   - `audience`
-   - `reporting_currency`
+7. **Generate AI Insights**
+   Groq is used to create:
+   - plain-English performance summaries
+   - success patterns
+   - failure patterns
+   - future-focused recommendations
 
-4. `Resolve Source File`  
-   Validates the input path and ensures the file is being read from an allowed folder.
+8. **Format Delivery Message**
+   The AI output is converted into a delivery-ready report subject and summary body.
 
-5. `Read Dashboard File`  
-   Loads the dashboard file into the workflow.
-
-6. `Inspect Source File`  
-   Detects whether the file is structured data, XML, or an image.
-
-7. `Structured Files Only`  
-   Routes only spreadsheet-like files into structured parsing.
-
-8. `Parse Dashboard File`  
-   Reads tabular dashboard data into rows and columns.
-
-9. `Profile Dashboard Metrics`  
-   Infers column meaning, summarizes metrics, detects strong and weak segments, and prepares structured business context.
-
-10. `Prepare XML Analysis`  
-    Extracts an XML-oriented payload for GenAI analysis.
-
-11. `Prepare Image Analysis`  
-    Extracts an image payload for vision-based GenAI analysis.
-
-12. `Generate AI Insights`  
-    Sends the prepared payload to Groq GenAI and requests a plain-English summary with future-focused actions.
-
-13. `Format Delivery Message`  
-    Converts the model response into a final email-ready report.
-
-14. `Email Recipient`  
-    Lets the user type the target email address before execution.
-
-15. `Send Email`  
-    Sends the AI-generated summary to the selected recipient.
+9. **Email Delivery**
+   The user enters the recipient address in the `Email Recipient` node, and the workflow sends the report by SMTP.
 
 ## GenAI Usage
 ### Input
-The GenAI node receives one of the following:
-- profiled structured dashboard JSON from CSV/XLSX/XLS/ODS
-- XML excerpts and tag samples
-- dashboard image payloads for vision analysis
+The GenAI step receives:
+- profiled structured metrics from CSV/XLSX/XLS/ODS files, or
+- XML-derived context, or
+- image-derived dashboard context
 
-It also receives business context from `Analysis Settings`, such as:
+It also receives business metadata such as:
 - dashboard name
 - business context
 - profit goal
@@ -102,97 +70,57 @@ It also receives business context from `Analysis Settings`, such as:
 - reporting currency
 
 ### Prompt
-The prompt asks the model to:
-- summarize overall performance
+The model is asked to:
+- summarize performance
 - identify success patterns worth scaling
-- identify failure patterns or weak spots
-- provide actionable business recommendations
-- focus on future investments, growth, and profit improvement
-- clearly note where an insight is inferred rather than explicitly labeled
+- identify weak spots or failure patterns
+- recommend future investment actions
+- explain where conclusions are inferred from data
 
 ### Output
-The model produces:
-- a plain-English performance summary
+The result is a report with:
+- a plain-English summary
 - success patterns
 - failure patterns
-- future-focused actionable insights
-- concrete next steps for leadership or business teams
+- actionable insights
+- concrete next steps
 
-## Manual Run Instructions
-1. Import the workflow JSON into n8n.
-2. Make sure your n8n runtime has:
-   - `GROQ_API_KEY`
-   - SMTP configuration for email delivery
-3. Open `Analysis Settings` and set the source file path and business context.
-4. Open `Email Recipient` and type the target email address.
-5. Click `Execute workflow`.
+## Public-Safe Setup Notes
+This repository intentionally uses placeholder local paths in tracked files. After import, update the workflow's `Analysis Settings` node or your local runtime variables to point to your own machine paths.
 
-Important path rule:
-- `source_file_path` must point to a file inside:
-  - `/Users/harshpaul/Documents/Movies1/data`
-  - or `/Users/harshpaul/.n8n-files`
-
-## Scheduled Run Instructions
-1. Open `Daily/Weekly Trigger`.
-2. Set the required schedule.
-3. Save the workflow.
-4. Turn the workflow `Active`.
-5. Leave n8n running so the scheduler can execute it.
-
-## Screenshots
-### n8n Workflow UI
-![n8n Workflow UI](/Users/harshpaul/Documents/Movies1/docs/screenshots/n8n-workflow-ui.png)
-
-### Sample Email Output
-![Sample Email Output](/Users/harshpaul/Documents/Movies1/docs/screenshots/sample-email-output.png)
-
-Additional repository visuals:
-- [n8n-workflow-ui.png](/Users/harshpaul/Documents/Movies1/docs/screenshots/n8n-workflow-ui.png)
-- [sample-email-output.png](/Users/harshpaul/Documents/Movies1/docs/screenshots/sample-email-output.png)
-- [workflow-overview.png](/Users/harshpaul/Documents/Movies1/docs/screenshots/workflow-overview.png)
-- [sample-output.png](/Users/harshpaul/Documents/Movies1/docs/screenshots/sample-output.png)
+Example placeholder path:
+- `/absolute/path/to/project/data/movies_cleaned.csv`
 
 ## Environment Variables
-Required:
+See [.env.example](.env.example) for the full template.
+
+Key variables include:
 - `GROQ_API_KEY`
+- `GROQ_MODEL`
+- `REPORT_STYLE`
+- `SOURCE_FILE_PATH`
 - `REPORT_FROM_EMAIL`
 - `SMTP_HOST`
-- `SMTP_PORT`
-- `SMTP_SECURE`
 - `SMTP_USER`
 - `SMTP_PASSWORD`
 - `NODE_FUNCTION_ALLOW_EXTERNAL=nodemailer`
 
-Recommended:
-- `SOURCE_FILE_PATH`
-- `REPORT_TO_EMAIL`
-- `GROQ_MODEL`
-- `GROQ_VISION_MODEL`
-- `REPORT_STYLE`
+## Screenshots
+### Workflow View
+![Workflow View](docs/screenshots/n8n-workflow-ui.png)
 
-## Repository Structure
-```text
-Movies1/
-├── workflows/
-│   └── movie-kpi-genai-insights.json
-├── data/
-│   ├── sample_dashboard_metrics.csv
-│   └── sample_dashboard_metrics.xml
-├── docs/
-│   └── screenshots/
-│       ├── n8n-workflow-ui.png
-│       ├── sample-email-output.png
-│       ├── workflow-overview.png
-│       └── sample-output.png
-├── scripts/
-│   ├── build_simplified_workflow.cjs
-│   └── generate_repo_assets.py
-├── .env.example
-├── .gitignore
-└── README.md
-```
+### Workflow Overview
+![Workflow Overview](docs/screenshots/workflow-overview.png)
 
-## Notes
-- The workflow is currently simplified to an email-delivery path only.
-- Trigger-based execution works when the workflow is active and n8n remains running.
-- The repository should be pushed to GitHub as **private**.
+### Sample Output
+![Sample Output](docs/screenshots/sample-output.png)
+
+## Submission Notes
+This repository is prepared for project submission and public sharing.
+
+Safety steps applied:
+- secrets are kept out of tracked files
+- `.env` remains ignored
+- screenshots are sanitized
+- workflow JSON uses placeholder paths instead of local personal paths
+- README uses public-safe relative links

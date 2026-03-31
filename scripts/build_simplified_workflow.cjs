@@ -216,8 +216,8 @@ const html = ${'`'}<!doctype html>
                   <strong>Option 1: Use a Server File Path</strong>
                   <div class="field">
                     <label for="source_file_path">Source File Path</label>
-                    <input id="source_file_path" name="source_file_path" type="text" placeholder="/Users/harshpaul/Documents/Movies1/data/sample_dashboard_metrics.csv">
-                    <div class="hint">Works only for files already on the n8n machine inside <code>/Users/harshpaul/.n8n-files</code> or <code>/Users/harshpaul/Documents/Movies1/data</code>.</div>
+                    <input id="source_file_path" name="source_file_path" type="text" placeholder="/absolute/path/to/project/data/sample_dashboard_metrics.csv">
+                    <div class="hint">Works only for files already on the n8n machine inside <code>/absolute/path/to/.n8n-files</code> or <code>/absolute/path/to/project/data</code>.</div>
                   </div>
                 </div>
 
@@ -349,7 +349,7 @@ const [binaryFieldName, binaryData] = binaryEntries[0];
 const originalName = String(binaryData.fileName || binaryFieldName || 'dashboard-upload').trim();
 const sanitizedName = originalName.replace(/[^A-Za-z0-9._-]/g, '_') || 'dashboard-upload';
 const timestamp = new Date().toISOString().replace(/[^0-9]/g, '').slice(0, 14);
-const uploadTargetPath = '/Users/harshpaul/.n8n-files/dashboard-upload-' + timestamp + '-' + sanitizedName;
+const uploadTargetPath = '/absolute/path/to/.n8n-files/dashboard-upload-' + timestamp + '-' + sanitizedName;
 
 return {
   json: {
@@ -427,8 +427,8 @@ if (!originalPath) {
 }
 
 const allowedRoots = [
-  '/Users/harshpaul/.n8n-files',
-  '/Users/harshpaul/Documents/Movies1/data',
+  '/absolute/path/to/.n8n-files',
+  '/absolute/path/to/project/data',
 ];
 
 const normalizedOriginalPath = originalPath.replace(/\/+$/, '');
@@ -436,9 +436,9 @@ const isAllowedPath = allowedRoots.some((root) => normalizedOriginalPath === roo
 
 if (!isAllowedPath) {
   const baseName = originalPath.split('/').filter(Boolean).pop() || 'dashboard-source';
-  const suggestedPath = '/Users/harshpaul/Documents/Movies1/data/' + baseName.replace(/[^A-Za-z0-9._-]/g, '_');
+  const suggestedPath = '/absolute/path/to/project/data/' + baseName.replace(/[^A-Za-z0-9._-]/g, '_');
   throw new Error(
-    'n8n can only read files from /Users/harshpaul/.n8n-files or /Users/harshpaul/Documents/Movies1/data. Copy the file there first, then set source_file_path to ' + suggestedPath,
+    'n8n can only read files from /absolute/path/to/.n8n-files or /absolute/path/to/project/data. Copy the file there first, then set source_file_path to ' + suggestedPath,
   );
 }
 
@@ -1263,7 +1263,6 @@ const emailNode = getNodeItems('Email Recipient')[0]?.json || {};
 const recipient = [
   $json.recipient_email,
   emailNode.recipient_email,
-  $env.REPORT_TO_EMAIL,
 ].map((value) => String(value || '').trim()).find(Boolean) || '';
 if (!recipient) {
   throw new Error('Missing email recipient. Type the address in the Email Recipient node before running the workflow.');
@@ -1357,7 +1356,7 @@ const browserSubmissionResponseHtml = String.raw`<!doctype html>
       <div class="card">
         <h1>Request received</h1>
         <p>Your dashboard insight run has started. The workflow will generate the GenAI summary and send it to the email address entered in the form.</p>
-        <p>If you uploaded a file, it has been handed off to the workflow. If you used a server path, make sure the file is inside <code>/Users/harshpaul/.n8n-files</code> or <code>/Users/harshpaul/Documents/Movies1/data</code>.</p>
+        <p>If you uploaded a file, it has been handed off to the workflow. If you used a server path, make sure the file is inside <code>/absolute/path/to/.n8n-files</code> or <code>/absolute/path/to/project/data</code>.</p>
         <div class="note">You can close this page now. The workflow will keep running in the background.</div>
         <p style="margin-top:16px;"><a href="/webhook/dashboard-insights-form">Submit another run</a></p>
       </div>
@@ -1378,31 +1377,31 @@ const workflow = {
               id: 'analysis-dashboard-name',
               name: 'dashboard_name',
               type: 'string',
-              value: "={{ $json.dashboard_name || 'Dashboard Performance Review' }}",
+              value: "={{ $json.dashboard_name || 'Movie Performance Investment Review' }}",
             },
             {
               id: 'analysis-source-path',
               name: 'source_file_path',
               type: 'string',
-              value: "={{ $json.source_file_path || $env.SOURCE_FILE_PATH || '/Users/harshpaul/Documents/Movies1/data/sample_dashboard_metrics.csv' }}",
+              value: "={{ $json.source_file_path || $env.SOURCE_FILE_PATH || '/absolute/path/to/project/data/movies_cleaned.csv' }}",
             },
             {
               id: 'analysis-business-context',
               name: 'business_context',
               type: 'string',
-              value: "={{ $json.business_context || 'Business performance dataset used to identify growth, efficiency, and investment patterns.' }}",
+              value: "={{ $json.business_context || 'Cleaned movie-performance dataset used to identify genre, rating, score, and budget-vs-gross patterns that can guide future film investment decisions.' }}",
             },
             {
               id: 'analysis-profit-goal',
               name: 'profit_goal',
               type: 'string',
-              value: "={{ $json.profit_goal || 'Increase profit by shifting future investment toward stronger segments and reducing weak-spend areas.' }}",
+              value: "={{ $json.profit_goal || 'Improve future movie investment returns by prioritizing genres and content profiles with stronger gross, profitability, and audience reception while reducing high-budget underperformers.' }}",
             },
             {
               id: 'analysis-audience',
               name: 'audience',
               type: 'string',
-              value: "={{ $json.audience || 'Business stakeholders' }}",
+              value: "={{ $json.audience || 'Studio strategy, production, and investment stakeholders' }}",
             },
             {
               id: 'analysis-reporting-currency',
@@ -1468,7 +1467,7 @@ const workflow = {
     },
     {
       parameters: {
-        fileSelector: "={{$json.source_file_path_resolved || $json.source_file_path || $env.SOURCE_FILE_PATH || '/Users/harshpaul/Documents/Movies1/data/sample_dashboard_metrics.csv'}}",
+        fileSelector: "={{$json.source_file_path_resolved || $json.source_file_path || $env.SOURCE_FILE_PATH || '/absolute/path/to/project/data/sample_dashboard_metrics.csv'}}",
         dataPropertyName: 'data',
       },
       id: 'read_dashboard_file',
@@ -1624,7 +1623,7 @@ const workflow = {
       typeVersion: 2,
       disabled: false,
       position: [2480, 300],
-      continueOnFail: true,
+      continueOnFail: false,
     },
   ],
   connections: {

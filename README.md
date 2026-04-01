@@ -89,7 +89,7 @@ The result is a report with:
 This repository intentionally uses placeholder local paths in tracked files. After import, update the workflow's `Analysis Settings` node or your local runtime variables to point to your own machine paths.
 
 Example placeholder path:
-- `/absolute/path/to/project/data/movies_cleaned.csv`
+- `/absolute/path/to/project/data/sample_dashboard_metrics.csv`
 
 ## Environment Variables
 See [.env.example](.env.example) for the full template.

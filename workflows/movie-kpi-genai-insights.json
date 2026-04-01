@@ -17,13 +17,13 @@
               "id": "analysis-source-path",
               "name": "source_file_path",
               "type": "string",
-              "value": "={{ $json.source_file_path || $env.SOURCE_FILE_PATH || '/absolute/path/to/project/data/movies_cleaned.csv' }}"
+              "value": "={{ $json.source_file_path || $env.SOURCE_FILE_PATH || '/absolute/path/to/project/data/sample_dashboard_metrics.csv' }}"
             },
             {
               "id": "analysis-business-context",
               "name": "business_context",
               "type": "string",
-              "value": "={{ $json.business_context || 'Cleaned movie-performance dataset used to identify genre, rating, score, and budget-vs-gross patterns that can guide future film investment decisions.' }}"
+              "value": "={{ $json.business_context || 'Structured dashboard export used to identify growth, cost, and efficiency patterns that can guide future investment decisions.' }}"
             },
             {
               "id": "analysis-profit-goal",

@@ -1,0 +1,77 @@
+{
+  "dataset_directory": "images",
+  "classes": [
+    "angry",
+    "disgust",
+    "fear",
+    "happy",
+    "neutral",
+    "sad",
+    "surprise"
+  ],
+  "image_files_scanned": 35887,
+  "valid_image_files": 35887,
+  "unique_valid_images": 34034,
+  "kept_images": 33977,
+  "corrupt_images": 0,
+  "hidden_files_ignored": 1,
+  "nested_mirror_directories_ignored": 1,
+  "unsupported_files_ignored": 0,
+  "unknown_class_files_ignored": 0,
+  "duplicate_groups": 1516,
+  "consistent_duplicate_groups": 1459,
+  "duplicate_extra_copies_removed": 1853,
+  "cross_split_duplicate_groups": 510,
+  "conflicting_label_duplicate_groups": 57,
+  "input_class_counts": {
+    "train": {
+      "angry": 3993,
+      "disgust": 436,
+      "fear": 4103,
+      "happy": 7164,
+      "neutral": 4982,
+      "sad": 4938,
+      "surprise": 3205
+    },
+    "validation": {
+      "angry": 960,
+      "disgust": 111,
+      "fear": 1018,
+      "happy": 1825,
+      "neutral": 1216,
+      "sad": 1139,
+      "surprise": 797
+    }
+  },
+  "clean_class_counts": {
+    "train": {
+      "angry": 3775,
+      "disgust": 351,
+      "fear": 3799,
+      "happy": 6974,
+      "neutral": 4837,
+      "sad": 4787,
+      "surprise": 2489
+    },
+    "validation": {
+      "angry": 942,
+      "disgust": 107,
+      "fear": 1003,
+      "happy": 1820,
+      "neutral": 1209,
+      "sad": 1125,
+      "surprise": 759
+    }
+  },
+  "kept_image_dimensions": {
+    "48x48": 33977
+  },
+  "status_counts": {
+    "excluded_conflicting_label": 160,
+    "excluded_cross_split_duplicate": 629,
+    "excluded_duplicate": 1121,
+    "ignored_hidden_file": 1,
+    "ignored_nested_mirror": 1,
+    "kept": 33977
+  }
+}

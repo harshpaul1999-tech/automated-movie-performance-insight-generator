@@ -1,0 +1,23 @@
+{
+  "model": "mobilenet_v3_small",
+  "device": "mps",
+  "best_epoch": 20,
+  "best_validation_macro_f1": 0.3988680102445902,
+  "train_count": 22960,
+  "validation_count": 6965,
+  "test_count": 4052,
+  "class_names": [
+    "angry",
+    "disgust",
+    "fear",
+    "happy",
+    "neutral",
+    "sad",
+    "surprise"
+  ],
+  "image_size": 96,
+  "seed": 42,
+  "python_version": "3.12.16",
+  "torch_version": "2.15.0",
+  "torchvision_version": "0.29.2"
+}

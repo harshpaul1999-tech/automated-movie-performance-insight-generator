@@ -1,0 +1,77 @@
+{
+  "accuracy": 0.4237413622902271,
+  "macro_precision": 0.37030487529421957,
+  "macro_recall": 0.4119428326668901,
+  "macro_f1": 0.36819471444805857,
+  "weighted_precision": 0.44319353879084294,
+  "weighted_recall": 0.4237413622902271,
+  "weighted_f1": 0.42410983483271864,
+  "classification_report": {
+    "angry": {
+      "precision": 0.3414141414141414,
+      "recall": 0.29858657243816256,
+      "f1-score": 0.31856738925541944,
+      "support": 566.0
+    },
+    "disgust": {
+      "precision": 0.07086614173228346,
+      "recall": 0.33962264150943394,
+      "f1-score": 0.11726384364820847,
+      "support": 53.0
+    },
+    "fear": {
+      "precision": 0.3342618384401114,
+      "recall": 0.21052631578947367,
+      "f1-score": 0.25834230355220666,
+      "support": 570.0
+    },
+    "happy": {
+      "precision": 0.6472457627118644,
+      "recall": 0.5841300191204589,
+      "f1-score": 0.614070351758794,
+      "support": 1046.0
+    },
+    "neutral": {
+      "precision": 0.4109042553191489,
+      "recall": 0.4256198347107438,
+      "f1-score": 0.4181326116373478,
+      "support": 726.0
+    },
+    "sad": {
+      "precision": 0.4036036036036036,
+      "recall": 0.31197771587743733,
+      "f1-score": 0.3519245875883739,
+      "support": 718.0
+    },
+    "surprise": {
+      "precision": 0.3838383838383838,
+      "recall": 0.7131367292225201,
+      "f1-score": 0.49906191369606,
+      "support": 373.0
+    },
+    "accuracy": 0.4237413622902271,
+    "macro avg": {
+      "precision": 0.37030487529421957,
+      "recall": 0.4119428326668901,
+      "f1-score": 0.36819471444805857,
+      "support": 4052.0
+    },
+    "weighted avg": {
+      "precision": 0.44319353879084294,
+      "recall": 0.4237413622902271,
+      "f1-score": 0.42410983483271864,
+      "support": 4052.0
+    }
+  },
+  "class_names": [
+    "angry",
+    "disgust",
+    "fear",
+    "happy",
+    "neutral",
+    "sad",
+    "surprise"
+  ],
+  "loss": 1.7234076288586662,
+  "sample_count": 4052
+}

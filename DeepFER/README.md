@@ -1,6 +1,6 @@
 # DeepFER: Facial Emotion Recognition Using Deep Learning
 
-[![Open the Colab assignment](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/harshpaul1999-tech/automated-movie-performance-insight-generator/blob/main/DeepFER/notebooks/DeepFER_Colab_Assignment.ipynb)
+[![Open the Colab assignment](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/harshpaul1999-tech/automated-movie-performance-insight-generator/blob/codex/deepfer-colab-assignment/DeepFER/notebooks/DeepFER_Colab_Assignment.ipynb)
 
 DeepFER classifies facial expression images into seven dataset labels: angry,
 disgust, fear, happy, neutral, sad, and surprise. It includes an integrity audit,
